@@ -21,14 +21,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+      - name: Accept Android licenses
+        run: |
+          for i in {1..20}; do echo y; done | sdkmanager --licenses
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract Android project
         run: |
@@ -37,12 +36,13 @@ jobs:
 
       - name: Build APK
         run: |
-          PROJECT_DIR=$(dirname "$(find android-project -name gradlew -type f | head -1)")
-          if [ -z "$PROJECT_DIR" ] || [ "$PROJECT_DIR" = "." ]; then
-            echo "Gradle project not found"
+          GRADLE_FILE=$(find android-project -name gradlew -type f | head -1)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "ERROR: gradlew not found in ZIP"
             exit 1
           fi
-          chmod +x "$PROJECT_DIR/gradlew"
+          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          chmod +x "$GRADLE_FILE"
           cd "$PROJECT_DIR"
           ./gradlew assembleDebug
 
@@ -51,3 +51,4 @@ jobs:
         with:
           name: GoldBotPro-Android-APK
           path: android-project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
