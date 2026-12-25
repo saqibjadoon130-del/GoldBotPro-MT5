@@ -12,35 +12,31 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Set up Java
-        uses: actions/setup-java@v5
+      - name: Setup Java
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Accept Android licenses
-        run: |
-          for i in {1..20}; do echo y; done | sdkmanager --licenses
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Install Android SDK
-        run: |
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Extract Android project
+      - name: Extract project
         run: |
           mkdir android-project
           unzip GoldBotPro_Android_Project.zip -d android-project
 
-      - name: Build APK
+      - name: Find and build project
         run: |
           GRADLE_FILE=$(find android-project -name gradlew -type f | head -1)
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "ERROR: gradlew not found in ZIP"
-            exit 1
-          fi
+          test -n "$GRADLE_FILE"
           PROJECT_DIR=$(dirname "$GRADLE_FILE")
           chmod +x "$GRADLE_FILE"
           cd "$PROJECT_DIR"
